@@ -239,12 +239,12 @@ static void *boot(void *arg) {
 }
 
 static void rumble_init(JNIEnv *env, jclass c);
-extern void acLoadCustomVulkanDriver(const char *tempDir);
+extern void acLoadCustomVulkanDriver(JNIEnv *env, const char *tempDir);
 JNIEXPORT void JNICALL Java_ch_plum_ac2recomp_MainActivity_nativeStart(JNIEnv *env, jclass c, jstring exe, jstring game, jstring user, jstring temp) {
     (void)c;
     jstring s[4] = { exe, game, user, temp };
     for (int i = 0; i < 4; i++) { const char *u = (*env)->GetStringUTFChars(env, s[i], NULL); snprintf(g_paths[i], 1024, "%s", u); (*env)->ReleaseStringUTFChars(env, s[i], u); }
-    acLoadCustomVulkanDriver(g_paths[3]);
+    acLoadCustomVulkanDriver(env, g_paths[3]);
     if (g_surf_w > 0 && g_surf_h > 0) {
         compute_render_size(g_surf_w, g_surf_h, &g_render_w, &g_render_h);
         tm_user32_set_screen(g_render_w, g_render_h);
