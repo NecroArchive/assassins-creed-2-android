@@ -48,6 +48,7 @@
     <string name="set_res_vals">"Native|900p|720p (Équilibré)|540p (Performance)"</string>
     <string name="set_gfx">"Qualité graphique"</string>
     <string name="set_gfx_vals">"En jeu|Élevée|Moyenne|Basse (Performance)"</string>
+    <string name="set_hud">"Compteur de FPS"</string>
     <string name="set_fps">"Images par seconde"</string>
     <string name="set_fps_vals">"30 fps (recommandé, comme l\'original)|60 fps (varie dans les foules)"</string>
     <string name="set_touch">"Commandes tactiles"</string>

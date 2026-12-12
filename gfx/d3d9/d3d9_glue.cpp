@@ -113,10 +113,15 @@ static void after_present() {
             last_cpu_ns = (ft_start > ft_prev_end) ? (ft_start - ft_prev_end) : 0;
             ft_cpu += last_cpu_ns; ft_present += end - ft_start; ft_frames++;
         }
-        if (!ft_win_start) ft_win_start = end;
+        if (!ft_win_start) {
+            ft_win_start = end;
+            if (on) tm_measure_machine_wait();
+        }
         if (on && end - ft_win_start >= 5000000000ull && ft_frames) {
             double s = (end - ft_win_start) / 1e9;
-            TM_INFO("frames: %.1f fps, game+D3D %.1f ms, Present %.1f ms per frame", ft_frames / s, ft_cpu / 1e6 / ft_frames, ft_present / 1e6 / ft_frames);
+            TM_INFO("frames: %.1f fps, game+D3D %.1f ms, Present %.1f ms per frame, including %.1f ms machine lock wait",
+                    ft_frames / s, ft_cpu / 1e6 / ft_frames, ft_present / 1e6 / ft_frames,
+                    tm_diag_take(0) / 1e6 / ft_frames);
             uint64_t lns, lin, lout; uint32_t lk, lsh;
             acBridgeLockStats(&lns, &lin, &lout, &lk, &lsh);
             TM_INFO("buffer locks: %.0f per frame (%.0f shadowed), copied in %.1f KB, out %.1f KB, %.2f ms per frame", double(lk) / ft_frames,

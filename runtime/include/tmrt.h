@@ -48,6 +48,7 @@ static inline void wr8(uint32_t va, uint8_t v)   { *(uint8_t *)G2H(va) = v; }
 
 void     tm_add_override(uint32_t va, recomp_shim_t fn);   /* host replacement for one guest function (indirect calls) */
 void     tm_free_region(recomp_func_t fn);        /* run fn outside the machine lock (see parallel.c) */
+void     tm_measure_machine_wait(void); /* enable for the calling thread */
 int      tm_diag_on(void);                         /* TM_FRAME_LOG=<ms>: long-frame diagnostics */
 void     tm_diag_add(int kind, uint64_t ns);       /* 0 machine wait, 1 file reads (per thread) */
 uint64_t tm_diag_take(int kind);

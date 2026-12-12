@@ -610,7 +610,9 @@ static uint64_t g_mach_grants;
 /* Diagnostics (TM_FRAME_LOG, see sc_Present in the bridge): per thread, the time it spent
  * waiting for the machine (kind 0) and inside host file reads (kind 1). */
 static __thread uint64_t t_diag_ns[4];
-static int g_diag = -1;
+static __thread int g_diag = -1;
+static __thread int t_measure_wait;
+void tm_measure_machine_wait(void) { t_measure_wait = 1; t_diag_ns[0] = 0; }
 int tm_diag_on(void) {
     if (g_diag < 0) { const char *e = getenv("TM_FRAME_LOG"); g_diag = e && *e && atoi(e) > 0 ? atoi(e) : 0; }
     return g_diag;
@@ -647,7 +649,7 @@ void tm_machine_lock(void) {
             if (!w->next) g_mach_tail = w;
         }
         atomic_fetch_add_explicit(&g_mach_waiters, 1, memory_order_release);
-        uint64_t t0 = g_diag > 0 ? tm_now_ns() : 0;
+        uint64_t t0 = (g_diag > 0 || t_measure_wait) ? tm_now_ns() : 0;
         while (!w->granted) pthread_cond_wait(&w->cv, &g_mach_mu);
         if (t0) t_diag_ns[0] += tm_now_ns() - t0;
     }

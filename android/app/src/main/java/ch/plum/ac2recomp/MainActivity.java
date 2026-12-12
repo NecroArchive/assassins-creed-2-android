@@ -690,6 +690,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                 nativeSetEnv("AC_VK_DRIVER_NAME", "");
             }
         }
+        if (!envs.contains(";DXVK_HUD="))
+            nativeSetEnv("DXVK_HUD", "1".equals(Launcher.get(prefs, "hud")) ? "fps" : "");
         if (!envs.contains(";AC_RESOLUTION=")) nativeSetEnv("AC_RESOLUTION", Launcher.get(prefs, "res"));
         if (!envs.contains(";AC_GRAPHICS=")) nativeSetEnv("AC_GRAPHICS", Launcher.get(prefs, "gfx"));
         File user = userDir();

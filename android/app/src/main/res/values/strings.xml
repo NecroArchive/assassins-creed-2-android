@@ -50,6 +50,7 @@
     <string name="set_res_vals">"Native|900p|720p (Balanced)|540p (Performance)"</string>
     <string name="set_gfx">"Graphics quality"</string>
     <string name="set_gfx_vals">"In-game|High|Medium|Low (Performance)"</string>
+    <string name="set_hud">"FPS counter"</string>
     <string name="set_fps">"Frame rate"</string>
     <string name="set_fps_vals">"30 fps (recommended, like the original)|60 fps (fluctuates in crowds)"</string>
     <string name="set_touch">"Touch controls"</string>
