@@ -24,6 +24,7 @@
 extern "C" IDirect3D9* Direct3DCreate9(UINT sdk);
 extern "C" void dxvkAndroidSetWindow(ANativeWindow* window);
 extern "C" HWND dxvkAndroidGetWindowHandle();
+extern "C" bool dxvkAndroidFullDestination(const RECT* rect);
 extern "C" void dxvkAndroidSetRenderSize(uint32_t width,uint32_t height);
 void setD3D9RenderSize(unsigned width,unsigned height){dxvkAndroidSetRenderSize(width,height);}
 #ifndef __ANDROID__
@@ -326,6 +327,9 @@ uint32_t dispatchGuestD3D9(uint32_t token,const uint32_t* args,uint32_t* argumen
         *argumentCount=kind==2?5:6;auto window=dxvkAndroidGetWindowHandle();
         if(!window||deviceResetPending)return D3DERR_DEVICELOST;
         auto source=static_cast<const RECT*>(pointer(args[1])),destination=static_cast<const RECT*>(pointer(args[2]));
+#ifdef __ANDROID__
+        if(destination && dxvkAndroidFullDestination(destination)) destination=nullptr;
+#endif
         auto dirty=static_cast<const RGNDATA*>(pointer(args[4]));
         if(kind==2)frameCheck(static_cast<IDirect3DDevice9*>(object));
         else{IDirect3DDevice9* d=nullptr;if(SUCCEEDED(static_cast<IDirect3DSwapChain9*>(object)->GetDevice(&d))&&d){frameCheck(d);d->Release();}}

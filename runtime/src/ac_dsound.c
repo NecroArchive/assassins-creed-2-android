@@ -252,9 +252,9 @@ void tm_audio_pause(int paused) { g_paused = paused; }
  *   - the supervisor drives the mixer itself (into silence) whenever no callback has come for
  *     100 ms, so cursors and notifications keep going until output is back. */
 static AAudioStream *g_aa;
-static volatile int g_aa_restart;
-static volatile int g_aa_use_none;
-static volatile uint64_t g_aa_last_cb;
+static _Atomic int g_aa_restart;
+static _Atomic int g_aa_use_none;
+static _Atomic uint64_t g_aa_last_cb;
 static uint64_t now_ns(void) { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec; }
 static aaudio_data_callback_result_t aa_cb(AAudioStream *s, void *u, void *data, int32_t frames) {
     (void)s; (void)u;
@@ -266,6 +266,7 @@ static aaudio_data_callback_result_t aa_cb(AAudioStream *s, void *u, void *data,
 static void aa_err(AAudioStream *s, void *u, aaudio_result_t err) {
     (void)s; (void)u;
     TM_WARN("DirectSound: AAudio stream error %d (%s): reopening", err, AAudio_convertResultToText(err));
+    if (err == AAUDIO_ERROR_TIMEOUT) g_aa_use_none = 1;
     g_aa_restart = 1;                                    /* closing here is not allowed: the supervisor does it */
 }
 static int open_output_mode(int use_none) {
@@ -302,8 +303,8 @@ static int open_output(void) {
     /* Prefer LOW_LATENCY (4 ms bursts = 192 frames) so callbacks stay small relative to
      * DARE's 90 ms ring buffer (mode=NONE on Android 17 gives 80 ms / 3844-frame bursts
      * that drain almost the entire ring per callback -> heavy underruns/echoes, #6). */
-    g_aa_use_none = 0;
-    if (open_output_mode(0)) return 1;
+    /* Keep the supervisor or timeout fallback across stream reopens. */
+    if (!g_aa_use_none && open_output_mode(0)) return 1;
     g_aa_use_none = 1;
     return open_output_mode(1);
 }
