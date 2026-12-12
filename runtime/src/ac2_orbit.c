@@ -261,7 +261,7 @@ static int orbit_resolve_mission_steps(uint32_t id1, uint32_t id2, int def_val,
             orbit_handle_ids(rd32(step + 0x12Cu), &axh, &axg);
             orbit_handle_ids(rd32(step + 0x130u), &axoh, &axog);
         }
-        TM_INFO("orbit:   step[%u] vt=%08X id=%08X child=%08X/%08X p1=%08X p2=%08X p3=%08X aux=%08X/%08X",
+        TM_TRACE("orbit:   step[%u] vt=%08X id=%08X child=%08X/%08X p1=%08X p2=%08X p3=%08X aux=%08X/%08X",
                 i, vt, sid, chid, cgid, p1h ? p1h : p1g, p2h ? p2h : p2g,
                 p3h ? p3h : p3g, axh ? axh : axg, axoh ? axoh : axog);
         if (!sid) continue;

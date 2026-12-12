@@ -266,11 +266,15 @@ JNIEXPORT void JNICALL Java_ch_plum_ac2recomp_MainActivity_nativeStart(JNIEnv *e
         char cp[1100]; snprintf(cp, sizeof cp, "%s/dxvk-ac.conf", g_paths[2]);
         FILE *cf = fopen(cp, "w");
         if (cf) {
-            fprintf(cf, "d3d9.samplerAnisotropy = 16\n");
+            /* Low keeps the game's sampler choices. DXVK otherwise upgrades
+             * linear filtering to anisotropic filtering on every sampler. */
+            const char *gfx = getenv("AC_GRAPHICS");
+            if (!gfx || strcmp(gfx, "low") != 0)
+                fprintf(cf, "d3d9.samplerAnisotropy = 16\n");
+            fprintf(cf, "dxvk.numCompilerThreads = 2\n");
             fprintf(cf, "d3d9.maxAvailableMemory = %d\n", g_dxvk_vram_mb);
             if (g_ram_mb > 0 && g_ram_mb <= 6656) {
                 fprintf(cf, "d3d9.evictManagedOnUnlock = True\n");
-                fprintf(cf, "dxvk.numCompilerThreads = 2\n");
             }
             fclose(cf);
             setenv("DXVK_CONFIG_FILE", cp, 1);
