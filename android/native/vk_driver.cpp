@@ -33,11 +33,12 @@ static void setSummary(const char* fmt, const char* a, const char* b = "", const
 }
 
 #ifdef AC_ADRENOTOOLS
-static bool probeVulkanDriverHasAdapter(void* gipaRaw, std::string* outName = nullptr) {
+static bool probeVulkanDriverHasAdapter(void* gipaRaw, std::string& name, std::string& detail) {
     auto gipa = reinterpret_cast<PFN_vkGetInstanceProcAddr>(gipaRaw);
-    if (!gipa) return false;
+    auto fail = [&](const char* reason) { detail = reason; return false; };
+    if (!gipa) return fail("missing vkGetInstanceProcAddr");
     auto createInst = reinterpret_cast<PFN_vkCreateInstance>(gipa(VK_NULL_HANDLE, "vkCreateInstance"));
-    if (!createInst) return false;
+    if (!createInst) return fail("missing vkCreateInstance");
     VkApplicationInfo app{};
     app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
     app.apiVersion = VK_API_VERSION_1_1;
@@ -45,22 +46,45 @@ static bool probeVulkanDriverHasAdapter(void* gipaRaw, std::string* outName = nu
     ici.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
     ici.pApplicationInfo = &app;
     VkInstance inst = VK_NULL_HANDLE;
-    if (createInst(&ici, nullptr, &inst) != VK_SUCCESS || !inst) return false;
+    VkResult result = createInst(&ici, nullptr, &inst);
+    detail = "create=" + std::to_string(result);
+    if (result != VK_SUCCESS) return false;
+    if (!inst) return fail("create=0 null instance");
     auto enumDevs = reinterpret_cast<PFN_vkEnumeratePhysicalDevices>(gipa(inst, "vkEnumeratePhysicalDevices"));
     auto getProps = reinterpret_cast<PFN_vkGetPhysicalDeviceProperties>(gipa(inst, "vkGetPhysicalDeviceProperties"));
     auto destroyInst = reinterpret_cast<PFN_vkDestroyInstance>(gipa(inst, "vkDestroyInstance"));
-    uint32_t count = 0;
-    bool ok = enumDevs && enumDevs(inst, &count, nullptr) == VK_SUCCESS && count > 0;
-    if (ok && outName && getProps) {
-        VkPhysicalDevice dev = VK_NULL_HANDLE;
-        uint32_t one = 1;
-        if (enumDevs(inst, &one, &dev) == VK_SUCCESS && dev != VK_NULL_HANDLE) {
-            VkPhysicalDeviceProperties props{};
-            getProps(dev, &props);
-            *outName = props.deviceName;
+    if (!destroyInst) return fail("create=0 missing vkDestroyInstance");
+    bool ok = false;
+    if (!enumDevs || !getProps) {
+        detail += !enumDevs ? " missing vkEnumeratePhysicalDevices" : " missing vkGetPhysicalDeviceProperties";
+    } else {
+        uint32_t count = 0;
+        result = enumDevs(inst, &count, nullptr);
+        detail += " countResult=" + std::to_string(result);
+        if (result == VK_SUCCESS) {
+            detail += " count=" + std::to_string(count);
+            if (count) {
+                VkPhysicalDevice dev = VK_NULL_HANDLE;
+                uint32_t one = 1;
+                result = enumDevs(inst, &one, &dev);
+                detail += " listResult=" + std::to_string(result);
+                // A single slot can yield VK_INCOMPLETE with a valid first adapter.
+                if (result == VK_SUCCESS || result == VK_INCOMPLETE) {
+                    if (one == 1 && dev) {
+                        VkPhysicalDeviceProperties props{};
+                        getProps(dev, &props);
+                        name = props.deviceName;
+                        detail += " vendor=" + std::to_string(props.vendorID)
+                            + " driver=" + std::to_string(props.driverVersion);
+                        ok = true;
+                    } else {
+                        detail += " no valid handle";
+                    }
+                }
+            }
         }
     }
-    if (destroyInst) destroyInst(inst, nullptr);
+    destroyInst(inst, nullptr);
     return ok;
 }
 
@@ -220,8 +244,11 @@ extern "C" void acLoadCustomVulkanDriver(JNIEnv* env, const char* tempDir) {
     }
     if (h) {
         void* fn = dlsym(h, "vkGetInstanceProcAddr");
-        std::string vkName;
-        if (fn && probeVulkanDriverHasAdapter(fn, &vkName)) {
+        std::string vkName, detail;
+        bool usable = probeVulkanDriverHasAdapter(fn, vkName, detail);
+        __android_log_print(ANDROID_LOG_INFO, "AC2Recomp", "Vulkan probe %s: %s adapter='%s'",
+            isCustom ? "custom" : "bundled", detail.c_str(), vkName.c_str());
+        if (usable) {
             dxvkAndroidSetInstanceProcAddr(fn);
             // Mesa Turnip presents cleanly via MAILBOX without the stock Qualcomm Adreno 830
             // checkerboard bug, avoiding FIFO half-rate quantization (20/30 fps drops).
@@ -236,8 +263,8 @@ extern "C" void acLoadCustomVulkanDriver(JNIEnv* env, const char* tempDir) {
         } else {
             dlclose(h);
             setenv("AC_VSYNC", "1", 0);
-            setSummary("Vulkan driver: System fallback (%s 0 adapters, path='%s')",
-                isCustom ? customLabel.c_str() : "Turnip", fullPath.c_str());
+            setSummary("Vulkan driver: System fallback (%s %s, path='%s')",
+                isCustom ? customLabel.c_str() : "Turnip", detail.c_str(), fullPath.c_str());
         }
     } else {
         setenv("AC_VSYNC", "1", 0);
