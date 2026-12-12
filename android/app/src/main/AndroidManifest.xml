@@ -6,7 +6,7 @@
         android:label="AC2 Recomp"
         android:icon="@mipmap/ic_launcher"
         android:appCategory="game"
-        android:extractNativeLibs="true"
+        android:extractNativeLibs="false"
         android:largeHeap="true"
         android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
