@@ -24,6 +24,7 @@
 extern "C" IDirect3D9* Direct3DCreate9(UINT sdk);
 extern "C" void dxvkAndroidSetWindow(ANativeWindow* window);
 extern "C" HWND dxvkAndroidGetWindowHandle();
+extern "C" void dxvkAndroidPrimarySize(uint32_t*,uint32_t*);
 extern "C" bool dxvkAndroidFullDestination(const RECT* rect);
 extern "C" void dxvkAndroidSetRenderSize(uint32_t width,uint32_t height);
 void setD3D9RenderSize(unsigned width,unsigned height){dxvkAndroidSetRenderSize(width,height);}
@@ -208,6 +209,16 @@ void frameCheck(IDirect3DDevice9* device){
 // FIFO presentation paces frames to the display evenly; otherwise IMMEDIATE/MAILBOX and the glue's
 // frame limiter.
 UINT hostPresentInterval(){static int v=-1;if(v<0){const char* e=std::getenv("AC_VSYNC");v=e&&*e=='1';}return v?D3DPRESENT_INTERVAL_ONE:D3DPRESENT_INTERVAL_IMMEDIATE;}
+static void applyPrimarySize(D3DPRESENT_PARAMETERS& params){
+#ifdef __ANDROID__
+    const auto w=params.BackBufferWidth, h=params.BackBufferHeight;
+    dxvkAndroidPrimarySize(&params.BackBufferWidth,&params.BackBufferHeight);
+    NFS_RUNTIME_LOG(ANDROID_LOG_INFO,"D3D9","primary buffer requested %ux%u, submitting %ux%u",
+        w,h,params.BackBufferWidth,params.BackBufferHeight);
+#else
+    (void)params;
+#endif
+}
 D3DPRESENT_PARAMETERS presentation(uint32_t address){
     auto p=static_cast<const uint32_t*>(pointer(address));if(!p)throw std::runtime_error("Null D3D9 presentation parameters");
     D3DPRESENT_PARAMETERS result{};result.BackBufferWidth=p[0];result.BackBufferHeight=p[1];result.BackBufferFormat=static_cast<D3DFORMAT>(p[2]);result.BackBufferCount=hostBackBufferCount(p[3]);
@@ -392,6 +403,7 @@ uint32_t dispatchGuestD3D9(uint32_t token,const uint32_t* args,uint32_t* argumen
             D3DPRESENT_PARAMETERS parameters{};parameters.BackBufferWidth=p[0];parameters.BackBufferHeight=p[1];parameters.BackBufferFormat=static_cast<D3DFORMAT>(p[2]);parameters.BackBufferCount=hostBackBufferCount(p[3]);
             parameters.MultiSampleType=static_cast<D3DMULTISAMPLE_TYPE>(p[4]);parameters.MultiSampleQuality=p[5];parameters.SwapEffect=static_cast<D3DSWAPEFFECT>(p[6]);parameters.hDeviceWindow=window;
             parameters.Windowed=p[8];parameters.EnableAutoDepthStencil=p[9];parameters.AutoDepthStencilFormat=static_cast<D3DFORMAT>(p[10]);parameters.Flags=p[11];parameters.FullScreen_RefreshRateInHz=p[12];parameters.PresentationInterval=hostPresentInterval();
+            applyPrimarySize(parameters);
             IDirect3DDevice9* device=nullptr;HRESULT status=d3d->CreateDevice(args[1],static_cast<D3DDEVTYPE>(args[2]),window,args[4],&parameters,&device);
             NFS_RUNTIME_LOG(ANDROID_LOG_INFO,"D3D9","D3D9 backbuffer %ux%u CreateDevice result=%08x",parameters.BackBufferWidth,parameters.BackBufferHeight,uint32_t(status));
             // Without a device the game carries on and faults later in its own
@@ -413,6 +425,7 @@ uint32_t dispatchGuestD3D9(uint32_t token,const uint32_t* args,uint32_t* argumen
             // would report a lost device, which the game retries (Mali G615 report).
             // The old Android window can stay busy for a moment: retry once before giving up.
             for(int attempt=0;attempt<2;++attempt){
+                applyPrimarySize(p);
                 try{status=device->Reset(&p);break;}catch(...){
                     NFS_RUNTIME_LOG(ANDROID_LOG_ERROR,"D3D9","D3D9 Reset raised a DXVK error (attempt %d)",attempt+1);status=D3DERR_DEVICELOST;
                     if(!attempt)std::this_thread::sleep_for(std::chrono::milliseconds(100));}

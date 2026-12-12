@@ -40,6 +40,15 @@ extern "C" PFN_vkGetInstanceProcAddr dxvkAndroidGetInstanceProcAddr(){
     auto entry=instanceProcAddr.load();return entry?entry:vkGetInstanceProcAddr;
 }
 extern "C" void dxvkAndroidSetRenderSize(uint32_t width,uint32_t height){std::lock_guard<std::mutex> guard(windowMutex);renderWidth=width;renderHeight=height;}
+// A windowed D3D9 back buffer with zero dimensions would default to the
+// physical window. Keep the primary buffer at the guest viewport size.
+extern "C" void dxvkAndroidPrimarySize(uint32_t* width,uint32_t* height){
+    std::lock_guard<std::mutex> guard(windowMutex);
+    if(renderWidth && renderHeight && (renderWidth<screenWidth || renderHeight<screenHeight)){
+        *width=renderWidth;
+        *height=renderHeight;
+    }
+}
 // An explicit full guest rectangle must scale just like a null destination.
 // Keep partial presents intact.
 extern "C" bool dxvkAndroidFullDestination(const RECT* rect){
