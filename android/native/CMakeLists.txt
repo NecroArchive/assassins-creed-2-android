@@ -34,7 +34,7 @@ add_library(ac_d3d9 STATIC ${AC_ROOT}/gfx/d3d9/d3d9_bridge.cpp ${AC_ROOT}/gfx/d3
 target_include_directories(ac_d3d9 PRIVATE ${AC_ROOT}/runtime/include ${PCRECOMP}/runtime/recomp32 ${AC_ROOT}/gfx/d3d9)
 target_link_libraries(ac_d3d9 PRIVATE ac_dxvk9)
 target_compile_definitions(ac_d3d9 PRIVATE ${COMMON_DEFS})
-target_compile_options(ac_d3d9 PRIVATE -O3 -march=armv8.1-a -fno-stack-protector -flto=thin -g -w -fno-strict-aliasing -fsigned-char)
+target_compile_options(ac_d3d9 PRIVATE -O3 -march=armv8-a -moutline-atomics -fno-stack-protector -flto=thin -g -w -fno-strict-aliasing -fsigned-char)
 set_property(TARGET ac_d3d9 PROPERTY POSITION_INDEPENDENT_CODE ON)
 
 # Ensure all shared libs (including libadrenotools hooks) use 16 KiB ELF LOAD alignment.
@@ -54,7 +54,7 @@ if(AC_LAZY_JIT)
     target_link_libraries(acrecomp PRIVATE adrenotools)
     target_link_options(acrecomp PRIVATE "-Wl,--exclude-libs,libadrenotools.a:liblinkernsbypass.a")
   endif()
-  target_compile_options(acrecomp PRIVATE -O2 -march=armv8.1-a -fno-stack-protector -g -Wall -Wno-unused-parameter -Wno-missing-field-initializers -fno-strict-aliasing -fsigned-char)
+  target_compile_options(acrecomp PRIVATE -O2 -march=armv8-a -moutline-atomics -fno-stack-protector -g -Wall -Wno-unused-parameter -Wno-missing-field-initializers -fno-strict-aliasing -fsigned-char)
   target_link_libraries(acrecomp PRIVATE ${AC_JIT_LIB} ac_d3d9 ac_dxvk9 vulkan aaudio log android m)
   target_link_options(acrecomp PRIVATE "-Wl,-z,max-page-size=16384")
   set_target_properties(acrecomp PROPERTIES LINKER_LANGUAGE CXX)
@@ -77,7 +77,7 @@ target_include_directories(ac_guest PRIVATE ${PCRECOMP}/runtime/recomp32 ${GEN_D
 target_compile_definitions(ac_guest PRIVATE ${COMMON_DEFS} RECOMP_LOCAL_REGS RECOMP_FAST_CALLS "RECOMP_MEM_QUAL=")
 set(GUEST_OPT "-O1" CACHE STRING "optimisation for generated code")
 # No unwind tables for the lifted C: nothing unwinds through guest frames.
-target_compile_options(ac_guest PRIVATE ${GUEST_OPT} -march=armv8.1-a -fno-stack-protector -ffixed-x27 -ffixed-x28 -w -fwrapv -fno-strict-aliasing -ffp-contract=off -g0 -fvisibility=hidden
+target_compile_options(ac_guest PRIVATE ${GUEST_OPT} -march=armv8-a -moutline-atomics -fno-stack-protector -ffixed-x27 -ffixed-x28 -w -fwrapv -fno-strict-aliasing -ffp-contract=off -g0 -fvisibility=hidden
     -fno-unwind-tables -fno-asynchronous-unwind-tables -include ${AC_ROOT}/runtime/include/guest_prelude.h)
 set_property(TARGET ac_guest PROPERTY POSITION_INDEPENDENT_CODE ON)
 # The files with the hottest lifted code (config/hot_files.txt, from a device profile) get a stronger
@@ -101,7 +101,7 @@ if(COLD_SOURCES)
   add_library(ac_guest_cold OBJECT ${COLD_SOURCES})
   target_include_directories(ac_guest_cold PRIVATE ${PCRECOMP}/runtime/recomp32 ${GEN_DIR} ${GEN_DIR}/extra ${GEN_DIR}/bk)
   target_compile_definitions(ac_guest_cold PRIVATE ${COMMON_DEFS} RECOMP_LOCAL_REGS RECOMP_FAST_CALLS "RECOMP_MEM_QUAL=")
-  target_compile_options(ac_guest_cold PRIVATE ${GUEST_COLD_OPT} -march=armv8.1-a -fno-stack-protector -ffixed-x27 -ffixed-x28 -w -fwrapv -fno-strict-aliasing -ffp-contract=off -g0 -fvisibility=hidden
+  target_compile_options(ac_guest_cold PRIVATE ${GUEST_COLD_OPT} -march=armv8-a -moutline-atomics -fno-stack-protector -ffixed-x27 -ffixed-x28 -w -fwrapv -fno-strict-aliasing -ffp-contract=off -g0 -fvisibility=hidden
       -fno-unwind-tables -fno-asynchronous-unwind-tables -include ${AC_ROOT}/runtime/include/guest_prelude.h)
   set_property(TARGET ac_guest_cold PROPERTY POSITION_INDEPENDENT_CODE ON)
   set_property(TARGET ac_guest_cold PROPERTY JOB_POOL_COMPILE cold)
@@ -117,7 +117,7 @@ if(ADRENO_DIR)
   target_link_options(acrecomp PRIVATE "-Wl,--exclude-libs,libadrenotools.a:liblinkernsbypass.a")
 endif()
 # -fsigned-char: plain char is unsigned on arm64 but signed on the x86 hosts the runtime is developed on.
-target_compile_options(acrecomp PRIVATE -O2 -march=armv8.1-a -fno-stack-protector -g -Wall -Wno-unused-parameter -Wno-missing-field-initializers -fno-strict-aliasing -fsigned-char)
+target_compile_options(acrecomp PRIVATE -O2 -march=armv8-a -moutline-atomics -fno-stack-protector -g -Wall -Wno-unused-parameter -Wno-missing-field-initializers -fno-strict-aliasing -fsigned-char)
 target_link_libraries(acrecomp PRIVATE ac_d3d9 ac_dxvk9 vulkan aaudio log android m)
 target_link_options(acrecomp PRIVATE "-flto=thin" "-Wl,--thinlto-jobs=12" "-Wl,--lto-O2" "-Wl,-z,max-page-size=16384")
 if(EXISTS ${AC_ROOT}/config/hot_order.txt)

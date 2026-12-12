@@ -33,7 +33,7 @@ target_include_directories(ac_dxvk9 PUBLIC "${DXVK_SOURCE}" "${DXVK_SOURCE}/incl
   "${DXVK_SOURCE}/include/native/directx" "${DXVK_SOURCE}/generated")
 target_include_directories(ac_dxvk9 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 if(ANDROID)
-  target_compile_options(ac_dxvk9 PRIVATE -O3 -march=armv8.1-a -fno-stack-protector -w)
+  target_compile_options(ac_dxvk9 PRIVATE -O3 -march=armv8-a -moutline-atomics -fno-stack-protector -w)
 else()
   target_compile_options(ac_dxvk9 PRIVATE -O2 -w)
 endif()
